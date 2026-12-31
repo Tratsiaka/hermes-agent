@@ -28,7 +28,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from home_retirement import per_home
 from hermes_cli._subprocess_compat import noninteractive_git_env
 from hermes_cli.goals import rotation
-from hermes_cli.goals.no_reply import NO_REPLY_PAUSE
+from hermes_cli.goals.no_reply import NO_REPLY_PAUSE, failed_turn_pause
 from hermes_cli.goals.progress import PROGRESS_RULES, _truncate, numbered_report, objective_changed_only, progress_prompt, reconcile, report_excerpt
 from hermes_time import safe_strftime
 from session_rules.automation import DEFAULT_MAX_TURNS, goal_round_key
@@ -1831,7 +1831,7 @@ class GoalManager:
         self, last_response: str, *, user_initiated: bool = True,
         background_processes: Optional[list[dict[str, Any]]] = None,
         active_delegations: int = 0, count_reply_misses: bool = True,
-        user_message: str = "", verify_at: float = 0.0,
+        user_message: str = "", verify_at: float = 0.0, failure: str = "",
     ) -> dict[str, Any]:
         """Run gates + judge and update state. Return a decision dict (``status``, ``should_continue``,
         ``continuation_prompt``, ``verdict``, ``reason``, ``message``). Both real user prompts and our
@@ -1841,7 +1841,8 @@ class GoalManager:
         judge call, no turn counted, no continuation; the turn delivering the last result re-runs
         this and resumes. ``active_delegations`` is the caller's count (max'd with the manager's own).
         ``background_processes`` is accepted for old callers and ignored: background terminal
-        processes never hold or wake the goal; an explicit ``/goal wait`` is the only process wait."""
+        processes never hold or wake the goal; an explicit ``/goal wait`` is the only process wait.
+        ``failure`` is ``no_reply.failed_turn_reason``: an active goal pauses, unjudged and with no turn counted."""
         state = self._state
         if verify_at and not self.awaiting_user():
             return _decision(state.status if state else None, False, None, "superseded",
@@ -1861,6 +1862,9 @@ class GoalManager:
         live = max(int(active_delegations or 0), count_active_delegations(self.session_id))
         if live > 0:
             return self._subagents_decision(live)
+        if failure:
+            paused_reason, notice = failed_turn_pause(failure)
+            return self._pause_decision(paused_reason, "turn_failed", failure, notice)
 
         state.turns_used += 1
         state.last_turn_at = time.time()

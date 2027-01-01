@@ -1481,6 +1481,14 @@ class TestDashboardWarmup:
     def test_top_level_key_wins(self):
         assert GatewayConfig.from_dict({"dashboard_warmup": False}).dashboard_warmup is False
 
+    def test_yaml_loader_bridges_flag(self, tmp_path, monkeypatch):
+        from gateway.config import load_gateway_config
+        home = tmp_path / "home"
+        home.mkdir()
+        (home / "config.yaml").write_text("gateway:\n  dashboard_warmup: false\n", encoding="utf-8")
+        monkeypatch.setenv("HERMES_HOME", str(home))
+        assert load_gateway_config().dashboard_warmup is False
+
 
 class TestTopLevelBlockVsAuthoredExtra:
     """The semantic YAML owner wins at both the extra and adapter/env boundaries."""

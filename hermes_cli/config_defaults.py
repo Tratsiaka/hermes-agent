@@ -2040,6 +2040,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # Skip the post-READY web dashboard warm-up (SPA + its API routes, ~25 MB of imports).
         # The mount is lazy on the first dashboard request anyway; minimal hosts (phone) set false.
         "dashboard_warmup": True,
+        # Answer RoomLink (another machine's group chat lending a bot here) on the internal loopback
+        # listener; false skips the listener and the api_server imports it pulls in (~17 MB).
+        "room_link": True,
         # Debug: flag SessionDB calls made on the event loop ("warn" logs each site once, "raise" fails it).
         "sessiondb_loop_guard": "off",
         # Allow all users without allowlists (security opt-in).

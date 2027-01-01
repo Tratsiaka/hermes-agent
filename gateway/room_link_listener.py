@@ -32,7 +32,9 @@ def internal(runner: Any) -> list:
 
 async def ensure_room_runtime(runner: Any):
     """Boot's and the room watcher's pass: the RoomLink listener, then the room worker."""
-    if not api_adapters(runner) and not getattr(runner, "room_link_failed", False):
+    config = getattr(runner, "config", None)
+    if (getattr(config, "room_link", True) and not api_adapters(runner)
+            and not getattr(runner, "room_link_failed", False)):
         try:
             await _start(runner)
         except Exception:  # health: allow BLE001 -- logged once; the gateway runs on without lending bots

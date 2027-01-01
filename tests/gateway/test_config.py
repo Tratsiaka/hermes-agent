@@ -1490,6 +1490,29 @@ class TestDashboardWarmup:
         assert load_gateway_config().dashboard_warmup is False
 
 
+class TestRoomLink:
+    """gateway.room_link: skip the internal RoomLink listener on a host that never joins rooms."""
+
+    def test_defaults_on(self):
+        assert GatewayConfig.from_dict({}).room_link is True
+
+    def test_yaml_false_disables_and_roundtrips(self):
+        config = GatewayConfig.from_dict({"gateway": {"room_link": False}})
+        assert config.room_link is False
+        assert GatewayConfig.from_dict(config.to_dict()).room_link is False
+
+    def test_top_level_key_wins(self):
+        assert GatewayConfig.from_dict({"room_link": False}).room_link is False
+
+    def test_yaml_loader_bridges_flag(self, tmp_path, monkeypatch):
+        from gateway.config import load_gateway_config
+        home = tmp_path / "home"
+        home.mkdir()
+        (home / "config.yaml").write_text("gateway:\n  room_link: false\n", encoding="utf-8")
+        monkeypatch.setenv("HERMES_HOME", str(home))
+        assert load_gateway_config().room_link is False
+
+
 class TestTopLevelBlockVsAuthoredExtra:
     """The semantic YAML owner wins at both the extra and adapter/env boundaries."""
 

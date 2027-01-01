@@ -10,12 +10,6 @@ from typing import Any, Dict, Optional
 
 from agent.i18n import t
 from persistence.core.errors import PERSISTENCE_ERROR_CAUSES
-from agent.tool_dispatch_helpers import (
-    _extract_file_mutation_targets, _extract_landed_file_mutation_paths
-)
-from tools.results import (
-    FILE_MUTATING_TOOL_NAMES as _FILE_MUTATING_TOOLS, file_mutation_result_landed
-)
 
 # One text for "the model produced nothing after retries" on every surface (CLI explainer,
 # gateway ``(empty)`` rewrite, desktop). English source kept as a constant for importers; surfaces
@@ -115,6 +109,14 @@ class TurnExplainersMixin:
         ``run_conversation``).
         """
         from tools.context import host_feature_enabled
+        # Deferred: tool_dispatch_helpers drags the MCP schema machinery (~4.6 s of imports);
+        # this method is the only caller in this module.
+        from agent.tool_dispatch_helpers import (
+            _extract_file_mutation_targets, _extract_landed_file_mutation_paths
+        )
+        from tools.results import (
+            FILE_MUTATING_TOOL_NAMES as _FILE_MUTATING_TOOLS, file_mutation_result_landed
+        )
         if tool_name not in _FILE_MUTATING_TOOLS or not host_feature_enabled("file_mutation_bookkeeping"):
             return  # hosted: the target is in the agent's sandbox; it is never resolved or stat'd here
         changed = getattr(self, "_turn_file_mutation_paths", None)

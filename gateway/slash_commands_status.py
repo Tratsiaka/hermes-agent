@@ -12,7 +12,6 @@ import re
 import time
 from typing import TYPE_CHECKING, Any
 
-from agent.account_usage import fetch_account_usage, render_account_usage_lines
 from agent.i18n import t
 from gateway.agents_listing import agents_reply
 from gateway.config import Platform
@@ -845,6 +844,7 @@ class GatewayStatusCommandsMixin:
     async def _usage_account_blocks(self, source, session_key, agent, reset_args, *, mark_unknown=False):
         """The /usage account blocks ``(account_lines, credits_lines)``, or the ``/usage reset`` reply
         (a str) when *reset_args* is given. *mark_unknown*: say so when the provider reports nothing."""
+        from agent.account_usage import fetch_account_usage, render_account_usage_lines  # deferred: ~0.8 s of imports
         # Provider/base_url/api_key for the account-usage fetch: live agent first, else persisted
         # billing data on the SessionDB row so `/usage` still returns account info between turns.
         provider, base_url, api_key = (

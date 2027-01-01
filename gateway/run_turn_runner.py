@@ -40,7 +40,6 @@ from hermes_cli.mem_trim import note_agent_building
 from hermes_cli.plugins_dispatch import stream_held
 from session_rules.display_kinds import PRODUCER_NOTICE_DISPLAY_KINDS
 from session_rules.recovery import trailing_tool_run_has_receipt
-from terminal_backends.terminal_scope import bind_terminal_task
 from utils import is_truthy_value
 
 if TYPE_CHECKING:  # string annotations only; never imported at runtime (cycle)
@@ -58,6 +57,7 @@ def streams_reply_text(adapter: Any) -> bool:
 
 async def run_turn_stream_consumer(stream_consumer_holder: list, task_id: str | None) -> None:
     """Wait up to 10s for run_sync's consumer; bind the task ID in the stream's separate context."""
+    from terminal_backends.terminal_scope import bind_terminal_task  # deferred: pulls hermes_cli.terminal_env (~2.6 s)
     for _ in range(200):
         if (consumer := stream_consumer_holder[0]) is not None:
             with bind_terminal_task(task_id):

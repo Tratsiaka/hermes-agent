@@ -33,7 +33,6 @@ from typing import Any, Callable, Optional
 
 from agent.i18n import t
 from hermes_cli.config import load_config_readonly
-from speech.voice.grok_live_client import GrokVoiceSession, GrokVoiceSurfaceConfig, load_surface_config
 from speech.voice.live_delegation import ASK_TOOL
 from speech.voice.wake_gate import apply_wake_gate, default_wake_names, wake_gate_active
 
@@ -55,6 +54,7 @@ def voice_channel_config(voice_cfg: Any) -> Optional[GrokVoiceSurfaceConfig]:
     no echo to gate and users can barge in naturally) and no idle pause (the channel inactivity
     timeout already disconnects idle calls; a silent disarm would look like a deaf bot).
     """
+    from speech.voice.grok_live_client import load_surface_config  # deferred: grok_live_client pulls ~1.1 s of imports
     cfg = load_surface_config(voice_cfg)
     return replace(cfg, full_duplex=True, idle_pause_seconds=0.0) if cfg.discord else None
 
@@ -93,6 +93,7 @@ class GrokVoiceCalls:
     def start(self, guild_id: int, cfg: GrokVoiceSurfaceConfig) -> bool:
         """Start a session wired to this guild's call (on the event loop). Best-effort: a failure
         logs and returns False so the classic silence-detection + STT pipeline keeps working."""
+        from speech.voice.grok_live_client import GrokVoiceSession  # deferred (see voice_channel_config)
         transport = self.transport
         try:
             loop = asyncio.get_running_loop()

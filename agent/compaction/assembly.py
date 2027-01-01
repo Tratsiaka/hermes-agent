@@ -59,7 +59,6 @@ from session_rules.turns import (
     drop_typed_ask,
     is_compaction_summary_message,
 )
-from agent.tool_dispatch_helpers import make_tool_result_message
 from hermes_cli.timefmt import coerce_epoch
 from session_rules.recovery import DANGLING_NOTICES
 from session_rules.tool_outcomes import is_interrupted_tool_result
@@ -1128,6 +1127,7 @@ def strip_dangling_tool_call_tail(agent_history: list[Message]) -> list[Message]
     the gateway again, producing the infinite reboot loop in #49201. ``strip_interrupted_tool_tails`` does
     not catch this because there is no tool result to inspect for an interrupt marker.
     """
+    from agent.tool_dispatch_helpers import make_tool_result_message  # deferred: pulls tools.mcp.schema (~2.6 s)
     if not agent_history:
         return agent_history
     last = agent_history[-1]

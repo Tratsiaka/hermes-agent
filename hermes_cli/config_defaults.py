@@ -2037,6 +2037,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "loop_watchdog_probe_interval_s": 30.0,
         "loop_watchdog_probe_timeout_s": 10.0,
         "loop_watchdog_max_strikes": 3,
+        # Skip the post-READY web dashboard warm-up (SPA + its API routes, ~25 MB of imports).
+        # The mount is lazy on the first dashboard request anyway; minimal hosts (phone) set false.
+        "dashboard_warmup": True,
         # Debug: flag SessionDB calls made on the event loop ("warn" logs each site once, "raise" fails it).
         "sessiondb_loop_guard": "off",
         # Allow all users without allowlists (security opt-in).

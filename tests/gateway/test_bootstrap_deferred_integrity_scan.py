@@ -108,3 +108,26 @@ async def test_clean_previous_exit_launches_no_scan(_startup):
 
     assert events == ["runner_started", "ready", ("runtime_waited", False)]
     assert not scan_entered.is_set()
+
+
+@pytest.mark.asyncio
+async def test_dashboard_warmup_flag_off_skips_the_warm_up(_startup, monkeypatch):
+    from gateway import run_api
+    from gateway.config import GatewayConfig
+    warmed = []
+    monkeypatch.setattr(run_api, "warm_gateway_dashboard", lambda runner: warmed.append(runner))
+
+    assert await run_bootstrap.start_gateway(
+        config=GatewayConfig(dashboard_warmup=False), replace=False, verbosity=None) is True
+    assert warmed == []
+
+
+@pytest.mark.asyncio
+async def test_dashboard_warmup_default_on_warms(_startup, monkeypatch):
+    from gateway import run_api
+    from gateway.config import GatewayConfig
+    warmed = []
+    monkeypatch.setattr(run_api, "warm_gateway_dashboard", lambda runner: warmed.append(runner))
+
+    assert await run_bootstrap.start_gateway(config=GatewayConfig(), replace=False, verbosity=None) is True
+    assert len(warmed) == 1

@@ -741,6 +741,9 @@ class GatewayConfig:
     # Warm the web dashboard (SPA + its API routes) right after READY for a supervised gateway.
     # The dashboard also mounts lazily on its first request, so a minimal host (phone, headless box)
     # can skip the warm-up and the imports it pulls in: set gateway.dashboard_warmup: false.
+    # Scope: only the post-READY warm-up is skipped. An auth-gated listener (non-loopback bind, or
+    # a dashboard.public_url off loopback) and webapp.enabled still mount the dashboard at startup
+    # because the gate needs its auth providers.
     dashboard_warmup: bool = True
     # Answer RoomLink calls (another machine's group chat lends a bot here) on the internal loopback
     # listener (gateway/room_link_listener.py). A host that never joins cross-machine rooms can skip

@@ -1481,6 +1481,18 @@ gateway:
   # its stack; "raise" fails the call (CI / development). Off by default.
   # sessiondb_loop_guard: off
 
+  # Warm the web dashboard (SPA + its API routes) right after READY. A minimal
+  # host (phone, headless box) can skip it: the dashboard mounts lazily on its
+  # first request instead. Auth-gated listeners (non-loopback bind or
+  # dashboard.public_url off loopback) and webapp.enabled still mount it at
+  # startup, because the auth gate needs its providers.
+  # dashboard_warmup: true
+
+  # Answer RoomLink calls (another machine's group chat lending a bot here) on
+  # the internal loopback listener. false skips the listener and the api_server
+  # imports it pulls in (~17 MB) on hosts that never join cross-machine rooms.
+  # room_link: true
+
   # Linux only: let a managed-worker turn (a Kanban task, a gateway.managed_workers
   # session) keep running through a gateway stop or restart; the next gateway of
   # this profile reattaches it. Under systemd it needs the user's session bus

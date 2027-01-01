@@ -2039,6 +2039,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "loop_watchdog_max_strikes": 3,
         # Skip the post-READY web dashboard warm-up (SPA + its API routes, ~25 MB of imports).
         # The mount is lazy on the first dashboard request anyway; minimal hosts (phone) set false.
+        # Auth-gated listeners (non-loopback bind / dashboard.public_url) and webapp.enabled still
+        # mount the dashboard at startup: the auth gate needs its providers.
         "dashboard_warmup": True,
         # Answer RoomLink (another machine's group chat lending a bot here) on the internal loopback
         # listener; false skips the listener and the api_server imports it pulls in (~17 MB).

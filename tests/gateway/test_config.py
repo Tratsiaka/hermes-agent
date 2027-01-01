@@ -1466,6 +1466,22 @@ class TestOnAllAdaptersDown:
         assert GatewayConfig.from_dict({}).on_all_adapters_down == "exit"
 
 
+class TestDashboardWarmup:
+    """gateway.dashboard_warmup: skip the post-READY dashboard warm-up on minimal hosts.
+    The dashboard mount is lazy (first request), so the flag only saves the warm-up cost."""
+
+    def test_defaults_on(self):
+        assert GatewayConfig.from_dict({}).dashboard_warmup is True
+
+    def test_yaml_false_disables_and_roundtrips(self):
+        config = GatewayConfig.from_dict({"gateway": {"dashboard_warmup": False}})
+        assert config.dashboard_warmup is False
+        assert GatewayConfig.from_dict(config.to_dict()).dashboard_warmup is False
+
+    def test_top_level_key_wins(self):
+        assert GatewayConfig.from_dict({"dashboard_warmup": False}).dashboard_warmup is False
+
+
 class TestTopLevelBlockVsAuthoredExtra:
     """The semantic YAML owner wins at both the extra and adapter/env boundaries."""
 

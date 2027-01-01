@@ -9,7 +9,6 @@ import time
 
 from gateway.session_prompt_hooks import PromptTable
 from persistence.core.errors import AuthorityRefusal
-from approval.gate import list_gateway_approvals, resolve_gateway_approval
 from tools.connectors.effects import redact_effect
 
 logger = logging.getLogger(__name__)
@@ -151,6 +150,7 @@ class PendingControls:
     def waiting_kinds(self):
         """Kinds of the prompts still parked on the user, without pruning or publishing (the
         teammate-wait strip polls this from another bot's chat; ``snapshot`` stays the viewer's)."""
+        from approval.gate import list_gateway_approvals  # deferred: approval.gate pulls detection patterns (~2.6 s)
         with self.events.lock:
             return sorted({prompt['kind'] for prompt_id, (route, prompt) in self.pending.items()
                            if prompt_id in self.remote_responders or (
@@ -158,6 +158,7 @@ class PendingControls:
                                any(p['request_id'] == prompt_id for p in list_gateway_approvals(route)))})
 
     def snapshot(self, session_id, generation):
+        from approval.gate import list_gateway_approvals  # deferred (see waiting_kinds)
         with self.events.lock:
             for prompt_id, (route, prompt) in list(self.pending.items()):
                 active = (prompt_id in self.remote_responders or
@@ -171,6 +172,7 @@ class PendingControls:
             return tuple(_remaining(deepcopy(prompt)) for _, prompt in self.pending.values())
 
     def respond(self, session_id, generation, prompt_id, response, *, kind="approval"):
+        from approval.gate import resolve_gateway_approval  # deferred (see waiting_kinds)
         with self.events.lock:
             self.snapshot(session_id, generation)
             entry = self.pending.get(prompt_id)

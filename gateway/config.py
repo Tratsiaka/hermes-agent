@@ -738,6 +738,17 @@ class GatewayConfig:
     loop_watchdog_probe_interval_s: float = DEFAULT_LOOP_WATCHDOG_INTERVAL_S
     loop_watchdog_probe_timeout_s: float = DEFAULT_LOOP_WATCHDOG_TIMEOUT_S
     loop_watchdog_max_strikes: int = DEFAULT_LOOP_WATCHDOG_MAX_STRIKES
+    # Warm the web dashboard (SPA + its API routes) right after READY for a supervised gateway.
+    # The dashboard also mounts lazily on its first request, so a minimal host (phone, headless box)
+    # can skip the warm-up and the imports it pulls in: set gateway.dashboard_warmup: false.
+    # Scope: only the post-READY warm-up is skipped. An auth-gated listener (non-loopback bind, or
+    # a dashboard.public_url off loopback) and webapp.enabled still mount the dashboard at startup
+    # because the gate needs its auth providers.
+    dashboard_warmup: bool = True
+    # Answer RoomLink calls (another machine's group chat lends a bot here) on the internal loopback
+    # listener (gateway/room_link_listener.py). A host that never joins cross-machine rooms can skip
+    # the listener and the api_server imports it drags in (~17 MB): set gateway.room_link: false.
+    room_link: bool = True
     # What happens when the LAST messaging adapter goes down. ``exit`` (default) shuts the gateway
     # down with the failure verdict so a supervising service manager (systemd/launchd) restarts it;
     # ``stay_alive`` keeps the process running and leaves recovery to the reconnect watcher — for
@@ -765,6 +776,7 @@ class GatewayConfig:
         "room_link_url", "systemd_watchdog_seconds", "loop_watchdog",
         "loop_watchdog_probe_interval_s", "loop_watchdog_probe_timeout_s",
         "loop_watchdog_max_strikes", "unauthorized_dm_behavior", "unauthorized_dm_decline_message",
+        "dashboard_warmup", "room_link",
     )
 
     def __post_init__(self) -> None:
@@ -899,6 +911,8 @@ class GatewayConfig:
             loop_watchdog_probe_interval_s=bounded_float("loop_watchdog_probe_interval_s", DEFAULT_LOOP_WATCHDOG_INTERVAL_S, 1.0, 3600.0),
             loop_watchdog_probe_timeout_s=bounded_float("loop_watchdog_probe_timeout_s", DEFAULT_LOOP_WATCHDOG_TIMEOUT_S, 1.0, 600.0),
             loop_watchdog_max_strikes=max_strikes,
+            dashboard_warmup=_gateway_bool(pick("dashboard_warmup"), True),
+            room_link=_gateway_bool(pick("room_link"), True),
             on_all_adapters_down=on_all_adapters_down,
             max_concurrent_sessions=max_concurrent_sessions,
             unauthorized_dm_behavior=_normalize_choice(data.get("unauthorized_dm_behavior"), UNAUTHORIZED_DM_BEHAVIORS, "pair"),

@@ -33,7 +33,7 @@ from typing import Callable, Dict, Optional, Any, List, Tuple, cast
 from agent.async_utils import safe_schedule_threadsafe
 from agent.i18n import t
 from agent.turn_failure_copy import classify_turn_outcome
-from agent.compaction.conversation_compression import (
+from agent.compaction.status_text import (
     COMPACTION_DONE_STATUS, COMPACTION_HEARTBEAT_STATUS, COMPACTION_STATUS, COMPRESSION_RETRY_CONTEXT_REDUCED_STATUS_TEMPLATE,
     COMPRESSION_REFUSED_WOULD_GROW_WARNING, COMPRESSION_RETRY_MESSAGES_STATUS_TEMPLATE, COMPRESSION_RETRY_TOKENS_STATUS_TEMPLATE,
     COMPRESSION_RETRY_TOO_LARGE_STATUS_TEMPLATE, IDLE_COMPACTION_STATUS_TEMPLATE,
@@ -42,16 +42,15 @@ from gateway.run_first_login import cron_login_hold
 from gateway.run_status_filter import EMPTY_LADDER_STATUS_PATTERN, _status_template_to_regex, hidden_outside_dm, is_terminal_failure_status
 import gateway.profile_scope_prefetch as _prefetch
 from session_rules.turns import MERGED_DURABLE_ROWS, RETIRED_DURABLE_ROWS, UNNAMED_DURABLE_ROWS
-from agent.conversation_loop import INTERRUPT_WAITING_FOR_MODEL_PREFIX
+from agent.interrupt_markers import INTERRUPT_WAITING_FOR_MODEL_PREFIX
 from agent.interrupt_compat import request_hard_interrupt
 from agent.message_metadata import ABSORBED_MESSAGE_UIDS, MERGED_TURN_PREFIX, MESSAGE_UID, copy_identity_fields, is_compaction_scaffolding, replayed_display_fields
-from agent.turn_context import compression_made_progress
+from agent.compaction.progress import compression_made_progress
 from agent.session_activity import ActivityProvenance, AwakeIdleMeter
 from hermes_cli.config import config_exists
 from hermes_cli.terminal_env import apply_terminal_env
 from gateway.run_common import _csv_or_list_to_set
 from gateway.response_filters import storage_failure_reply
-from gateway.run_resume_evidence import unanswered_tool_calls_record
 from hermes_cli.fallback_config import pre_agent_fallback_notice
 from gateway.turn_executor import drain_workers
 
@@ -1038,6 +1037,9 @@ def build_resume_recovery_note(reason: Optional[str], message: str = "", *, inte
     that). A tool call with no recorded result has an unknown effect: inspect state, never blindly redo it.
     ``history`` and ``shown`` (the replay, default ``history``) decide which calls are named; who can be asked is ``interactive``, never message text.
     """
+    # Deferred: run_resume_evidence pulls the compaction assembly + MCP schema graph (~7 s);
+    # this function is the only caller in this module.
+    from gateway.run_resume_evidence import unanswered_tool_calls_record
     reason_phrase = (
         "a gateway restart" if reason == "restart_timeout"
         else "a gateway shutdown" if reason == "shutdown_timeout" else "a gateway interruption")
@@ -1243,6 +1245,10 @@ def _build_gateway_agent_history(
     from hermes_time import get_timezone as _get_msg_tz
     from gateway.message_timestamps import (
         render_user_content_with_timestamp as _render_msg_ts, strip_leading_message_timestamps as _strip_msg_ts)
+    # Replay-history canonicalization lives in agent/compaction/assembly.py so every resume
+    # surface and the send path share one implementation. Deferred: assembly pulls the
+    # compaction + MCP schema graph (~5 s); this function is the only caller in this module.
+    from agent.compaction.assembly import canonicalize_replay_history
 
     _msg_tz = _get_msg_tz()
     agent_history: list[dict[str, Any]] = []
@@ -1370,9 +1376,8 @@ def _last_transcript_timestamp(history: Optional[list[dict[str, Any]]]) -> Any:
     return None
 
 
-# Replay-history canonicalization lives in agent/compaction/assembly.py so every resume
-# surface and the send path share one implementation.
-from agent.compaction.assembly import canonicalize_replay_history
+# (canonicalize_replay_history is imported inside _build_gateway_agent_history: deferred so the
+# gateway boot does not pay for agent.compaction.assembly's import graph.)
 
 
 _AUTO_CONTINUE_NOTE_PREFIX = "[System note: Your previous turn"

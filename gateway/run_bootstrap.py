@@ -1234,8 +1234,11 @@ async def _start_gateway_runtime(config: Optional[GatewayConfig] = None, replace
                 # A supervised/explicit gateway serves Desktop and the dashboard SPA, which call the
                 # dashboard routes right away: mount them now, after READY. A client's own idle-exit
                 # gateway (chat -q, TUI) only uses the native WebSocket; it mounts on first request.
-                from gateway.run_api import warm_gateway_dashboard
-                warm_gateway_dashboard(runner)
+                # gateway.dashboard_warmup: false skips the warm-up on minimal hosts (phone): the
+                # mount then happens on the first dashboard request, like the idle-exit path.
+                if getattr(resolved_config, "dashboard_warmup", True):
+                    from gateway.run_api import warm_gateway_dashboard
+                    warm_gateway_dashboard(runner)
             await wait_gateway_runtime(runner)
         finally:
             try:

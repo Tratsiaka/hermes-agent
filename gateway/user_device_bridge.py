@@ -37,7 +37,6 @@ from gateway.config import Platform
 from gateway.session_controls import _profile_label
 from gateway.session_server_requests import ask_transport
 from tools.user_device.descriptor import device_fingerprint
-from tools.user_device.binding import bind_turn_route, unbind_turn_route
 from tools.user_device.routes import DeviceRequestError, GrantBook, forget_route
 
 
@@ -335,6 +334,7 @@ def bind_turn(turn):
     device; returns the token :func:`release_turn` takes (``None`` when there is no device).
     Another computer that took the chat over since the agent was built gets nothing this turn:
     the agent describes the first one."""
+    from tools.user_device.binding import bind_turn_route  # deferred: pulls tools.terminal_tool (~3.9 s)
     owner = _owner(turn)
     route = session_route(owner[0], owner[1]) if owner is not None else None
     task_id = str(getattr(getattr(turn, "_ctx", None), "session_id", "") or (owner[1] if owner else ""))
@@ -350,4 +350,5 @@ def _device_id(route: Optional[SessionDeviceRoute]):
 
 
 def release_turn(token) -> None:
+    from tools.user_device.binding import unbind_turn_route  # deferred (see bind_turn)
     unbind_turn_route(token)
